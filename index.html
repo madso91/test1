@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nidaros Hockey – Spillerstatus & rekkeoppsett</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar__title">
+      <div class="brand">
+        <img class="brand__logo" src="./assets/nidaros-logo.jpg" alt="Nidaros Hockey" />
+        <div class="brand__text">
+          <div class="h1">Spillerstatus & rekkeoppsett</div>
+    </div>
+      </div>
+      <div class="sub">Klassisk webapp (HTML/CSS/JS). Alt lagres lokalt i nettleseren.</div>
+    </div>
+    <div class="topbar__actions">
+      <div class="sync no-print" id="syncStatus" title="Synk-status">Offline</div>
+      <button id="btnAdd" class="btn btn--ghost">+ Ny spiller</button>
+      <button id="btnResetRoster" class="btn btn--ghost" title="Nullstill lagret data og last inn spillerstall på nytt">Tilbakestill spillerstall</button>
+      <button id="btnClearAll" class="btn btn--ghost">Tøm alt</button>
+      <button id="btnPrint" class="btn btn--primary">Print / Lag PDF</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card roster">
+      <div class="section-title">
+        <div class="section-title__text">Spillere</div>
+        <div class="section-title__line"></div>
+      </div>
+
+      <div id="rosterList" class="roster__list" aria-label="Spillerliste"></div>
+
+      <div class="hint">
+        Tips: Dra fra spillerlisten inn i soner. Samme spiller kan brukes flere steder.
+      </div>
+    </section>
+
+    <section class="content">
+      <!-- Side 1 (i print): Rekker + Keepere -->
+      <section class="print-page" id="pageLines">
+        <div class="print-head">
+          <img class="print-head__logo" src="./assets/nidaros-logo.jpg" alt="Nidaros Hockey" />
+          <div class="print-head__meta">
+            <div class="print-head__title">Rekker og målvakter</div>
+            <div class="print-head__date"></div>
+          </div>
+        </div>
+<div class="section-title section-title--on-dark">
+          <div class="section-title__text">Rekker og målvakter</div>
+          <div class="section-title__line"></div>
+        </div>
+
+        <div class="slots__grid" id="linesGrid"></div>
+
+        <div class="slots__grid slots__grid--two" id="goaliesGrid"></div>
+      </section>
+
+      <!-- Side 2 (i print): Powerplay + Boxplay -->
+      <section class="print-page print-page--break" id="pageSpecial">
+        <div class="print-head">
+          <img class="print-head__logo" src="./assets/nidaros-logo.jpg" alt="Nidaros Hockey" />
+          <div class="print-head__meta">
+            <div class="print-head__title">Powerplay og boxplay</div>
+            <div class="print-head__date"></div>
+          </div>
+        </div>
+<div class="section-title section-title--on-dark">
+          <div class="section-title__text">Powerplay og boxplay</div>
+          <div class="section-title__line"></div>
+        </div>
+
+        <div class="slots__grid slots__grid--two" id="specialGrid"></div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Templates -->
+  <template id="tplRosterRow">
+    <div class="roster-row">
+      <div class="drag-handle" draggable="true" title="Dra for å plassere i oppsett">⠿</div>
+      <div class="roster-row__main">
+        <div class="roster-row__top">
+          <div class="roster-row__id">
+            <input class="roster-row__number" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="#" />
+          </div>
+          <input class="roster-row__name" type="text" placeholder="Navn" />
+          <div class="pill"></div>
+        </div>
+        <div class="roster-row__bottom">
+          <select class="roster-row__status">
+            <option value="FRISK">Frisk</option>
+            <option value="SKADE">Skade</option>
+            <option value="SYK">Syk</option>
+          </select>
+
+          <div class="eta">
+  <span class="eta__label">Tid igjen:</span>
+  <div class="eta__controls">
+    <button class="eta__btn eta__btn--dec" type="button" title="Minus 1 dag">−</button>
+    <input class="eta__input" type="number" min="0" max="365" step="1" inputmode="numeric" />
+    <button class="eta__btn eta__btn--inc" type="button" title="Pluss 1 dag">+</button>
+  </div>
+  <div class="eta__chips" aria-label="Hurtigvalg">
+    <button class="chip" type="button" data-add="1">+1</button>
+    <button class="chip" type="button" data-add="7">+7</button>
+    <button class="chip" type="button" data-set="0">0</button>
+  </div>
+</div>
+        </div>
+      </div>
+      <button class="roster-row__delete no-print" type="button" title="Slett spiller">🗑️</button>
+    </div>
+  </template>
+
+  <!-- Rekke-kort: Hockey-typisk layout
+       Rad 1: LW | C | RW
+       Rad 2: LD | RD
+  -->
+  <template id="tplLineCard">
+    <div class="card line" data-line="">
+      <div class="line__head">
+        <div class="line__title"></div>
+        <div class="line__legend">
+          Dra til posisjon:
+          <span class="kbd">LW</span><span class="kbd">C</span><span class="kbd">RW</span>
+          <span class="kbd">LD</span><span class="kbd">RD</span>
+        </div>
+      </div>
+
+      <div class="line__grid">
+        <div class="pos pos--top" data-pos="LW">
+          <div class="pos__label">LW</div>
+          <div class="pos__drop" data-droppable="true"></div>
+        </div>
+        <div class="pos pos--top" data-pos="C">
+          <div class="pos__label">C</div>
+          <div class="pos__drop" data-droppable="true"></div>
+        </div>
+        <div class="pos pos--top" data-pos="RW">
+          <div class="pos__label">RW</div>
+          <div class="pos__drop" data-droppable="true"></div>
+        </div>
+        <div class="pos pos--bottom" data-pos="LD">
+          <div class="pos__label">LD</div>
+          <div class="pos__drop" data-droppable="true"></div>
+        </div>
+        <div class="pos pos--bottom" data-pos="RD">
+          <div class="pos__label">RD</div>
+          <div class="pos__drop" data-droppable="true"></div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tplListSlot">
+    <div class="card slot" data-slot="">
+      <div class="slot__head">
+        <div class="slot__title"></div>
+        <div class="slot__count"></div>
+      </div>
+      <div class="slot__drop" data-droppable="true">
+        <div class="slot__empty">Dra spillere hit…</div>
+        <div class="slot__list"></div>
+        <div class="slot__full">Fullt.</div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tplPlacement">
+    <div class="placement" draggable="true">
+      <div class="placement__name"></div>
+      <div class="placement__pill"></div>
+      <button class="placement__remove no-print" type="button" title="Fjern">✕</button>
+    </div>
+  </template>
+
+  <script src="./js/firebase-config.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
